@@ -17,6 +17,7 @@ from flask.json import JSONDecoder
 from flask_sqlalchemy import sqlalchemy
 from shkeeper import requests
 from shkeeper.services.payout_service import PayoutService
+from shkeeper.services import autoconvert_service
 from flask_smorest import Blueprint as SmorestBlueprint
 
 from shkeeper import requests
@@ -359,6 +360,42 @@ def autopayout(crypto_name):
 
     db.session.commit()
     return {"status": "success"}
+
+@blp_v1.post("/<string:crypto_name>/autoconvert")
+@login_required
+def autoconvert(crypto_name):
+    """Create a conversion address (qstate swap deposit address) and add it as a payout destination.
+
+    Autopayouts sent to it are converted and delivered to `recipient` in the target coin (issue #191).
+    """
+    req = request.get_json(force=True)
+    try:
+        res = autoconvert_service.create_conversion_address(
+            requests.post,
+            app.config.get("AUTOCONVERT_API_URL"),
+            crypto_name,
+            req.get("target"),
+            req.get("recipient", ""),
+            req.get("refund_to", ""),
+            req.get("amount"),
+        )
+    except autoconvert_service.AutoconvertError as e:
+        return {"status": "error", "message": str(e)}
+    except Exception as e:
+        app.logger.exception(f"Auto-convert address request failed for {crypto_name}")
+        return {"status": "error", "message": str(e)}
+
+    if not PayoutDestination.query.filter_by(crypto=crypto_name, addr=res["address"]).first():
+        db.session.add(
+            PayoutDestination(
+                crypto=crypto_name,
+                addr=res["address"],
+                comment=f"Auto-convert to {res['quote']['recipient']}: {res['quote']['buy']}",
+            )
+        )
+        db.session.commit()
+    return {"status": "success", **res}
+
 
 @blp_v1.get("/<string:crypto_name>/fee-deposit-address")
 @api_key_required

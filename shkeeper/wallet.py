@@ -23,6 +23,7 @@ import prometheus_client
 
 from shkeeper import db
 from shkeeper.auth import login_required, metrics_basic_auth
+from shkeeper.services import autoconvert_service
 from shkeeper.wallet_encryption import (
     wallet_encryption,
     WalletEncryptionRuntimeStatus,
@@ -180,6 +181,11 @@ def manage(crypto_name):
         prespolicy=[i.value for i in PayoutReservePolicy],
         recalc=recalc,
         server_templates=server_templates,
+        autoconvert_targets=(
+            autoconvert_service.TARGETS
+            if crypto_name in autoconvert_service.SOURCES
+            else None
+        ),
     )
 
 
