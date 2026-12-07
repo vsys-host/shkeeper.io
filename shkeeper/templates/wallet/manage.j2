@@ -87,6 +87,25 @@
             >Edit</>
         </div>
 
+        {% if autoconvert_targets %}
+        <div class="d-flex common-text align-items-center mb-3 flex-wrap gap-2" id="autoconvert-block">
+          <div class="autopayout-label">Convert to:</div>
+          <select id="autoconvert-target" class="form-select common-text w-auto">
+            {% for key, t in autoconvert_targets.items() %}
+            <option value="{{ key }}">{{ t[2] }}</option>
+            {% endfor %}
+          </select>
+          <input id="autoconvert-recipient" class="form-control common-text w-auto" placeholder="Your address that receives it" />
+          <input id="autoconvert-refund" class="form-control common-text w-auto" placeholder="Refund address ({{ crypto.display_name }})" />
+          <button class="btn btn-primary" type="button" id="autoconvert-create">Create conversion address</button>
+          <div class="w-100 small" id="autoconvert-result">
+            Optional. Creates a <a href="https://qstate.tensorust.com/#swap" target="_blank" rel="noopener">qstate swap</a>
+            deposit address and puts it in Destination: autopayouts sent there are converted and delivered to your address.
+            Fee 0.85% of the converted amount, shown before you save; no funds are held by the service.
+          </div>
+        </div>
+        {% endif %}
+
         <div class="d-flex flex-row common-text align-items-center mb-3 gap-2"
              {% if not crypto.can_set_tx_fee %}style="display: none !important"{% endif %}>
           <div class="autopayout-label">Fee:</div>

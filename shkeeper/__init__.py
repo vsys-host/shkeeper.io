@@ -94,6 +94,9 @@ def create_app(test_config=None):
             os.environ.get("DISABLE_CRYPTO_WHEN_LAGS", False)
         ),
         EXTRA_CURRENCIES=os.environ.get("EXTRA_CURRENCIES", ""),
+        AUTOCONVERT_API_URL=os.environ.get(
+            "AUTOCONVERT_API_URL", "https://qstate.tensorust.com/api/swap/deposit"
+        ),
     )
 
     if app.config.get("DEV_MODE"):

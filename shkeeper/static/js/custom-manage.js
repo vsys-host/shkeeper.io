@@ -772,3 +772,32 @@ deleteAdd();
 policyFunc();
 sendAction();
 dropdown();
+autoconvert();
+
+function autoconvert()
+{
+  let button = document.getElementById("autoconvert-create");
+  if(!button) return;
+  button.addEventListener("click", function(){
+    let result = document.getElementById("autoconvert-result");
+    let http = new XMLHttpRequest();
+    http.open("POST", "/api/v1/" + crypto + "/autoconvert", true);
+    http.onload = function(){
+      let data = JSON.parse(this.responseText);
+      if(data["status"] != "success")
+      {
+        result.textContent = "Error: " + data["message"];
+        return;
+      }
+      document.getElementById("paddress").value = data["address"];
+      refreshAddList();
+      result.textContent = data["address"] + " set as Destination (save to apply). Quote: " + data["quote"]["sell"] +
+        " -> " + data["quote"]["buy"] + ". " + data["disclosure"];
+    };
+    http.send(JSON.stringify({
+      target: document.getElementById("autoconvert-target").value,
+      recipient: document.getElementById("autoconvert-recipient").value,
+      refund_to: document.getElementById("autoconvert-refund").value,
+    }));
+  });
+}
