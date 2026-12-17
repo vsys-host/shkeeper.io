@@ -384,17 +384,21 @@ class Invoice(db.Model):
         return ExchangeRate.get(self.fiat, self.crypto)
 
     def update_with_tx(self, tx):
-        # recalculate amount_crypto according to current exchange rate if enabled
-        if tx.invoice.wallet.recalc > 0:
-            if (
-                tx.invoice.created_at + timedelta(hours=tx.invoice.wallet.recalc)
-            ) < datetime.now():
-                (
-                    tx.invoice.amount_crypto,
-                    tx.invoice.exchange_rate,
-                ) = tx.invoice.rate.convert(tx.invoice.amount_fiat)
-                # recalculate tx fiat amount according to a new exchange rate
-                tx.amount_fiat = tx.amount_crypto * tx.invoice.exchange_rate
+        # After the rate window, refresh the quote and reprice the payment.
+        # Only for the invoice coin: a deposit to an address saved for another
+        # coin is already valued at that coin's rate in Transaction.add.
+        # Applying this coin's rate would credit a small payment as the full invoice.
+        if (
+            tx.invoice.wallet.recalc > 0
+            and tx.crypto == tx.invoice.crypto
+            and tx.invoice.created_at + timedelta(hours=tx.invoice.wallet.recalc)
+            < datetime.now()
+        ):
+            (
+                tx.invoice.amount_crypto,
+                tx.invoice.exchange_rate,
+            ) = tx.invoice.rate.convert(tx.invoice.amount_fiat)
+            tx.amount_fiat = tx.amount_crypto * tx.invoice.exchange_rate
 
         # add tx to invoice balance
         tx.invoice.balance_fiat += tx.amount_fiat
