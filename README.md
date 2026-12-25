@@ -32,6 +32,7 @@
         - [Get fee deposit address](#get-fee-deposit-address)
   - [Receiving callback](#receiving-callback)
      - [Webhook signature verification (HMAC-SHA256)](#webhook-signature-verification)
+     - [Confirmations notification (optional)](#confirmations-notification)
   - [Ready-made modules](#ready-made-modules)
      - [WHMCS](#whmcs)
      - [WooCommerce WordPress](#woocommerce-wordpress)
@@ -570,11 +571,14 @@ curl --location --request GET 'https://demo.shkeeper.io/api/v1/transactions/ETH/
             "amount": "0.0001000000",
             "crypto": "ETH",
             "status": "CONFIRMED",
+            "confirmations": 12,
             "txid": "0xbcf68720db79454f40b2acf6bfb18897d497ab4d8bc9faf243c859d14d5d6b66"
         }
     ]
 }
 ```
+`confirmations` is the last known number of confirmations. It is updated about once a minute until the number required by the wallet is reached, and is `null` for transactions saved before this field was added.
+
 **Not Found Response:**
 ```
 {
@@ -1194,6 +1198,26 @@ SHKeeper will send a notification for each transaction related to the invoice, e
   "overpaid_fiat": "0.00"
 }
 ```
+<a name="confirmations-notification"></a>
+#### 5.3.2 Confirmations notification (optional)
+
+Set the environment variable `CONFIRMATIONS_NOTIFICATION=1` to also be notified while a payment still needs more confirmations: when SHKeeper finds it in a block, and again when its number of confirmations has changed (checked every 60 seconds). It is off by default.
+
+```
+{
+  "status": "unconfirmed",
+  "external_id": "147",
+  "crypto": "ETH-USDT",
+  "addr": "0x6f2Fc9D7205B7D9037dDE45B5f9e12B18EA07e27",
+  "txid": "0x518a10b13a708fd11aa98db88c625dd45130db6656ba822600b01d0c53c85078",
+  "amount": "7.8",
+  "confirmations": 5,
+  "confirmations_required": 12
+}
+```
+
+It is signed like every other callback, and your server should answer `202 Accepted`; otherwise it is sent again after 60 seconds. **Use it only to show progress and never to credit a payment:** the normal callback above still follows once there are enough confirmations.
+
 <a name="ready-made-modules"></a>
 ### 5.4. Ready-made modules
 

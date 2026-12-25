@@ -77,6 +77,7 @@ def create_app(test_config=None):
         TRON_STAKING_GUI=bool(os.environ.get("TRON_STAKING_GUI")),
         FORCE_WALLET_ENCRYPTION=bool(os.environ.get("FORCE_WALLET_ENCRYPTION")),
         UNCONFIRMED_TX_NOTIFICATION=bool(os.environ.get("UNCONFIRMED_TX_NOTIFICATION")),
+        CONFIRMATIONS_NOTIFICATION=bool(os.environ.get("CONFIRMATIONS_NOTIFICATION")),
         REQUESTS_TIMEOUT=int(os.environ.get("REQUESTS_TIMEOUT", 10)),
         REQUESTS_NOTIFICATION_RETRIES=int(os.environ.get("MAX_RETRIES", 7)),
         REQUESTS_NOTIFICATION_TIMEOUT=int(

@@ -75,6 +75,57 @@ def send_unconfirmed_notification(utx: UnconfirmedTransaction):
     return True
 
 
+def send_confirmations_notification(tx: Transaction):
+    crypto = Crypto.instances[tx.crypto]
+    apikey = crypto.wallet.apikey
+    confirmations = tx.confirmations
+
+    notification = {
+        "status": "unconfirmed",
+        "external_id": tx.invoice.external_id,
+        "crypto": tx.crypto,
+        "addr": tx.addr,
+        "txid": tx.txid,
+        "amount": format_decimal(tx.amount_crypto, precision=crypto.precision),
+        "confirmations": confirmations,
+        "confirmations_required": tx.invoice.wallet.confirmations,
+    }
+
+    app.logger.info(
+        f"[{tx.crypto}/{tx.txid}] Posting {notification} to {tx.invoice.callback_url} with api key [REDACTED]"
+    )
+    body = compact_json_bytes(notification)
+    try:
+        r = requests.post(
+            tx.invoice.callback_url,
+            data=body,
+            headers={
+                "Content-Type": "application/json",
+                "X-Shkeeper-Api-Key": apikey,
+                **shkeeper_webhook_auth_headers(apikey, body),
+            },
+            timeout=app.config.get("REQUESTS_NOTIFICATION_TIMEOUT"),
+        )
+    except Exception as e:
+        app.logger.error(
+            f"[{tx.crypto}/{tx.txid}] Confirmations notification failed: {e}"
+        )
+        return False
+
+    if r.status_code != 202:
+        app.logger.warning(
+            f"[{tx.crypto}/{tx.txid}] Confirmations notification failed with HTTP code {r.status_code}"
+        )
+        return False
+
+    tx.notified_confirmations = confirmations
+    db.session.commit()
+    app.logger.info(
+        f"[{tx.crypto}/{tx.txid}] Confirmations notification has been accepted"
+    )
+    return True
+
+
 def send_notification(tx):
     app.logger.info(f"[{tx.crypto}/{tx.txid}] Notificator started")
 
@@ -195,6 +246,23 @@ def send_callbacks():
             app.logger.exception(
                 f"Exception while sending callback for TX {tx.crypto}/{tx.txid}"
             )
+
+
+def send_confirmations_callbacks():
+    """Tell shops the new number of confirmations of payments that need more."""
+    for tx in Transaction.query.filter(
+        Transaction.callback_confirmed == False,
+        Transaction.need_more_confirmations == True,
+        Transaction.confirmations >= 0,
+        Transaction.confirmations.is_distinct_from(Transaction.notified_confirmations),
+    ):
+        try:
+            send_confirmations_notification(tx)
+        except Exception as e:
+            app.logger.exception(
+                f"Exception while sending confirmations for TX {tx.crypto}/{tx.txid}"
+            )
+
 
 def poll_unconfirmed_payouts():
     app.logger.info("poll_unconfirmed_payouts start")

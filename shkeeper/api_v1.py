@@ -28,7 +28,11 @@ from shkeeper.modules.classes.ethereum import Ethereum
 from shkeeper.modules.cryptos.bitcoin_lightning import BitcoinLightning
 from shkeeper.modules.cryptos.monero import Monero
 from shkeeper.models import *
-from shkeeper.callback import send_notification, send_unconfirmed_notification
+from shkeeper.callback import (
+    send_confirmations_notification,
+    send_notification,
+    send_unconfirmed_notification,
+)
 from shkeeper.utils import format_decimal
 from shkeeper.wallet_encryption import (
     wallet_encryption,
@@ -537,6 +541,8 @@ def walletnotify(crypto_name, txid):
                 app.logger.info(f"[{crypto.crypto}/{txid}] TX has been added to db")
                 if not tx.need_more_confirmations:
                     send_notification(tx)
+                elif app.config.get("CONFIRMATIONS_NOTIFICATION"):
+                    send_confirmations_notification(tx)
             except sqlalchemy.exc.IntegrityError as e:
                 app.logger.warning(f"[{crypto.crypto}/{txid}] TX already exist in db")
                 db.session.rollback()
