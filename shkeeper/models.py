@@ -559,6 +559,7 @@ class UnconfirmedTransaction(db.Model):
             "addr": self.addr,
             "txid": self.txid,
             "status": "UNCONFIRMED",
+            "confirmations": 0,
         }
 
     @classmethod
@@ -607,6 +608,8 @@ class Transaction(db.Model):
     crypto = db.Column(db.String)
     amount_crypto = db.Column(db.Numeric)
     amount_fiat = db.Column(db.Numeric)
+    # Not updated any more once the wallet's required number is reached
+    confirmations = db.Column(db.Integer)
     need_more_confirmations = db.Column(db.Boolean, default=True)
     callback_confirmed = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=db.func.current_timestamp())
@@ -627,6 +630,7 @@ class Transaction(db.Model):
             "addr": self.addr,
             "txid": self.txid,
             "status": "CONFIRMED",
+            "confirmations": self.confirmations,
         }
 
     @property
@@ -697,7 +701,8 @@ class Transaction(db.Model):
         else:
             t.amount_fiat = t.amount_crypto * invoice.exchange_rate
 
-        if tx["confirmations"] >= crypto.wallet.confirmations:
+        t.confirmations = tx["confirmations"]
+        if t.confirmations >= crypto.wallet.confirmations:
             t.need_more_confirmations = False
 
         db.session.add(t)
@@ -707,9 +712,10 @@ class Transaction(db.Model):
     def is_more_confirmations_needed(self):
         crypto = Crypto.instances[self.crypto]
         confirmations = crypto.get_confirmations_by_txid(self.txid)
+        self.confirmations = confirmations
         if confirmations >= self.invoice.wallet.confirmations:
             self.need_more_confirmations = False
-            db.session.commit()
+        db.session.commit()
         return self.need_more_confirmations
 
 

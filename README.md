@@ -570,11 +570,14 @@ curl --location --request GET 'https://demo.shkeeper.io/api/v1/transactions/ETH/
             "amount": "0.0001000000",
             "crypto": "ETH",
             "status": "CONFIRMED",
+            "confirmations": 12,
             "txid": "0xbcf68720db79454f40b2acf6bfb18897d497ab4d8bc9faf243c859d14d5d6b66"
         }
     ]
 }
 ```
+`confirmations` is the last known number of confirmations. It is updated about once a minute until the number required by the wallet is reached, and is `null` for transactions saved before this field was added.
+
 **Not Found Response:**
 ```
 {

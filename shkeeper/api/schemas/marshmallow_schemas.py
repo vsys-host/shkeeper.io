@@ -358,6 +358,14 @@ class InvoiceTransactionSchema(Schema):
     crypto = fields.String(description="Crypto currency symbol")
     addr = fields.String(description="Crypto address")
     status = fields.String(description="Transaction status")
+    confirmations = fields.Int(
+        allow_none=True,
+        description=(
+            "Last known number of confirmations. Updated about once a minute until "
+            "the number required by the wallet is reached. Null for transactions "
+            "saved before this field was added."
+        ),
+    )
 
 
 class InvoiceSchema(Schema):
@@ -420,6 +428,15 @@ class TransactionSchema(Schema):
     amount = fields.String(description="Transaction amount", example="0.0001000000")
     crypto = fields.String(description="Cryptocurrency symbol", example="ETH")
     status = fields.String(description="Transaction status", example="CONFIRMED")
+    confirmations = fields.Int(
+        allow_none=True,
+        description=(
+            "Last known number of confirmations. Updated about once a minute until "
+            "the number required by the wallet is reached. Null for transactions "
+            "saved before this field was added."
+        ),
+        example=12,
+    )
     txid = fields.String(
         description="Transaction ID",
         example="0xbcf68720db79454f40b2acf6bfb18897d497ab4d8bc9faf243c859d14d5d6b66",
