@@ -610,6 +610,8 @@ class Transaction(db.Model):
     amount_fiat = db.Column(db.Numeric)
     # Not updated any more once the wallet's required number is reached
     confirmations = db.Column(db.Integer)
+    # The last number that the shop accepted a confirmations notification for
+    notified_confirmations = db.Column(db.Integer)
     need_more_confirmations = db.Column(db.Boolean, default=True)
     callback_confirmed = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=db.func.current_timestamp())

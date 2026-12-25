@@ -11,6 +11,8 @@ def task_callback():
     with scheduler.app.app_context():
         callback.update_confirmations()
         callback.send_callbacks()
+        if scheduler.app.config.get("CONFIRMATIONS_NOTIFICATION"):
+            callback.send_confirmations_callbacks()
 
 @scheduler.task("interval", id="pending_payouts", seconds=60)
 def task_poll_all_pending_payouts():
